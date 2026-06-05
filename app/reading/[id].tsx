@@ -1,7 +1,7 @@
 import { Ionicons } from '@expo/vector-icons';
 import { Stack, useLocalSearchParams, useRouter } from 'expo-router';
 import React, { useEffect, useRef, useState } from 'react';
-import { ScrollView, StyleSheet, Text, TextInput, View } from 'react-native';
+import { ScrollView, StyleSheet, Text, TextInput, TouchableOpacity, View } from 'react-native';
 import { Button, Card, StatCard } from '../../src/components/ui';
 import { colors, radius, spacing } from '../../src/constants/theme';
 import { useAuth } from '../../src/context/AuthContext';
@@ -29,6 +29,7 @@ export default function ReadingSessionScreen() {
   const [result, setResult] = useState<ReadingEvaluation | null>(null);
   const [speaking, setSpeaking] = useState(false);
   const [recError, setRecError] = useState<string | null>(null);
+  const [manualMode, setManualMode] = useState(false);
 
   const sttRef = useRef<SttSession | null>(null);
   const startRef = useRef<number>(0);
@@ -52,6 +53,7 @@ export default function ReadingSessionScreen() {
     setRecError(null);
     setTranscript('');
     setResult(null);
+    setManualMode(false);
     setPhase('recording');
     startRef.current = Date.now();
     if (supported) {
@@ -147,14 +149,19 @@ export default function ReadingSessionScreen() {
               <Ionicons name="mic" size={20} color={colors.danger} />
               <Text style={styles.recordingText}>Recording… read the passage aloud</Text>
             </View>
-            {supported ? (
+            {supported && !manualMode ? (
               <Card>
                 <Text style={styles.label}>Live transcript</Text>
                 <Text style={styles.transcript}>{transcript || '…'}</Text>
+                <TouchableOpacity onPress={() => setManualMode(true)}>
+                  <Text style={styles.linkText}>✏️ Type instead</Text>
+                </TouchableOpacity>
               </Card>
             ) : (
               <Card>
-                <Text style={styles.label}>Speech recognition isn't available here.</Text>
+                <Text style={styles.label}>
+                  {supported ? 'Type what you read' : "Speech recognition isn't available here."}
+                </Text>
                 <Text style={styles.muted}>Type or paste what you read so the AI can score it:</Text>
                 <TextInput
                   style={styles.input}
@@ -255,5 +262,6 @@ const styles = StyleSheet.create({
   },
   wordChipText: { color: colors.danger, fontWeight: '700' },
   muted: { color: colors.textMuted },
+  linkText: { color: colors.primary, fontWeight: '700', marginTop: spacing.sm },
   error: { color: colors.danger, marginBottom: spacing.sm, fontWeight: '600' },
 });
